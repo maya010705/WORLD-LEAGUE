@@ -1,46 +1,30 @@
-// screenshot.js
-const { chromium, devices } = require('playwright');
+const express = require('express');
+const cors = require('cors');
+const app = express();
 
-(async () => {
-  const url = 'https://esports-tournament-a-cfdb.bolt.host'; // change to your page or form URL
-  const viewports = [
-    { name: 'desktop', width: 1280, height: 800 },
-    { name: 'tablet', device: devices['iPad (gen 7)'] },
-    { name: 'mobile', device: devices['iPhone 12'] },
-  ];
+app.use(cors());
+app.use(express.json());
 
-  for (const vp of viewports) {
-    const browser = await chromium.launch();
-    const context = vp.device ? await browser.newContext({ ...vp.device }) : await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-    const page = await context.newPage();
-    await page.goto(url, { waitUntil: 'networkidle' });
+// Settings
+app.get('/api/settings', (req, res) => {
+    res.json({ settings: { brand: 'BOOYAH ARENA' } });
+});
 
-    // 1) Empty form
-    await page.screenshot({ path: `screenshot-${vp.name}-empty.png`, fullPage: false });
+// Auth
+app.post('/api/auth/login', (req, res) => {
+    res.json({
+        token: 'fake_jwt_token',
+        user: { id: '1', name: 'Player', email: 'player@example.com', balance: 5000, role: 'player' }
+    });
+});
 
-    // 2) Full page
-    await page.screenshot({ path: `screenshot-${vp.name}-full.png`, fullPage: true });
+// Tournaments
+app.get('/api/tournaments', (req, res) => {
+    res.json({
+        tournaments: [
+            { id: '1', name: 'Squad Battle', entryFee: 500, prizePool: 50000, slots: 100, joined: 45, status: 'UPCOMING' }
+        ]
+    });
+});
 
-    // 3) Filled valid (example selectors)
-    await page.fill('input[name="username"]', 'testuser');
-    await page.fill('input[name="email"]', 'test@example.com');
-    await page.fill('input[name="password"]', 'Password123!');
-    await page.screenshot({ path: `screenshot-${vp.name}-filled.png` });
-
-    // 4) Trigger validation error (example: clear required field)
-    await page.fill('input[name="email"]', '');
-    await page.click('button[type="submit"]');
-    // wait a bit for validation error message
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: `screenshot-${vp.name}-error.png` });
-
-    // 5) (Optional) submit and capture success — only if safe to run
-    // await page.fill('input[name="email"]', 'test@example.com');
-    // await page.click('button[type="submit"]');
-    // await page.waitForNavigation();
-    // await page.screenshot({ path: `screenshot-${vp.name}-success.png` });
-
-    await browser.close();
-  }
-  console.log('Screenshots saved.');
-})();
+app.listen(3000, () => console.log('Server running on http://localhost:3000'));
